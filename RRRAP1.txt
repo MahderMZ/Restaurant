@@ -1,0 +1,599 @@
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.stage.Stage;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+
+public class RestaurantApp extends Application {
+
+    // --- Data Lists ---
+    private final ObservableList<MenuItem> masterMenu = FXCollections.observableArrayList();
+    private final ObservableList<OrderItem> currentOrder = FXCollections.observableArrayList();
+
+    // --- UI Components ---
+    private VBox menuDisplay;
+    private Label totalLabel;
+    private TableView<OrderItem> orderTable;
+    private TextField searchField;
+
+    // --- NEW: Place field and label ---
+    private String selectedPlace = "";
+    private Label placeLabel;
+
+    @Override
+    public void start(Stage primaryStage) {
+        initializeMenuData();
+
+        // Set up the main layout (BorderPane)
+        BorderPane root = new BorderPane();
+        root.setPadding(new Insets(10));
+
+        // 1. TOP: Search Bar
+        root.setTop(createSearchBar());
+
+        // 2. CENTER: Menu Display
+        menuDisplay = createMenuDisplay(masterMenu);
+        root.setCenter(new ScrollPane(menuDisplay));
+
+        // 3. RIGHT: Order Summary/Cart
+        VBox orderSummary = createOrderSummary();
+        root.setRight(orderSummary);
+
+        // 4. BOTTOM: Total and Control Buttons
+        root.setBottom(createControlBar());
+
+        // --- Core Logic Binding ---
+        // Listener to update total when the order changes
+        currentOrder.addListener((javafx.collections.ListChangeListener.Change<? extends OrderItem> c) -> {
+            recalculateTotal();
+        });
+
+        // --- Scene Setup ---
+        Scene scene = new Scene(root, 1100, 700);
+        scene.getStylesheets().add(getClass().getResource("restaurant.css").toExternalForm());
+
+        primaryStage.setTitle("Restaurant Ordering System (JavaFX)");
+        primaryStage.setScene(scene);
+        primaryStage.show();
+    }
+
+    // --- 1. Menu Data Initialization ---
+    private void initializeMenuData() {
+        masterMenu.addAll(
+                new MenuItem("Burger", 450, "images/Burger.jpg"),
+                new MenuItem("Pizza", 400, "images/pizza.jpg"),
+                new MenuItem("pasta", 120, "images/pasta.jpg"),
+                new MenuItem("kitfo", 800, "images/kitfo.jpg"),
+                new MenuItem("doro wet", 2000, "images/doro wet.jpg"),
+                new MenuItem("Chocolate Cake", 1000, "images/chocolate.jpg"),
+                new MenuItem("chororsa", 900, "images/chororsa.jpg"),
+                new MenuItem("chuko", 500, "images/chuko.jpg"),
+                new MenuItem("tegabino", 200, "images/tegabino.jpg"),
+                new MenuItem("avocado juice", 100, "images/avocado.jpg"),
+                new MenuItem("spris juice", 100, "images/spris.jpg"),
+                new MenuItem("Black label whisky", 3000, "images/black label whisky.jpg"),
+                new MenuItem("tela per litre", 50, "images/tela.jpg"),
+                new MenuItem("tej per litre", 150, "images/tegi.jpg"),
+                new MenuItem("wine", 500, "images/wine.jpg"),
+                new MenuItem("Kurt per kilo", 1600, "images/Kurt.jpg"),
+                new MenuItem("Kikil", 400, "images/kikil.jpg"),
+                new MenuItem("Kuanta Firfr", 250, "images/kuanta firfr.jpg"),
+                new MenuItem("Lazagna", 800, "images/lazagna.jpg"),
+            //    new MenuItem("Fish", 1500, "images/fish.jpg"),
+              //new MenuItem("Marble Cake", 400, "images/marble.webp"),
+               //new MenuItem("Hummingbird Cake", 4000, "images/hummingbird.jpg"),
+               // new MenuItem("Chiffon Cake", 1200, "images/chiffon cake.webp"),
+             //   new MenuItem("Blackforest Cake", 400, "images/Blackforest Cake.webp"),
+                new MenuItem("Tibs", 600, "images/tibs.jpg")
+        );
+    }
+
+    // --- 2. Top Search Bar ---
+    private HBox createSearchBar() {
+        searchField = new TextField();
+        searchField.setPromptText("Search menu items...");
+        searchField.getStyleClass().add("search-field");
+
+        // Event handling for filtering
+        searchField.textProperty().addListener((obs, oldVal, newVal) -> filterMenu(newVal));
+
+        HBox searchBar = new HBox(10, new Label("search"), searchField);
+        searchBar.setAlignment(Pos.CENTER_LEFT);
+        searchBar.setPadding(new Insets(0, 0, 10, 0));
+        return searchBar;
+    }
+
+    // --- 3. Center Menu Display ---
+    private VBox createMenuDisplay(ObservableList<MenuItem> items) {
+        TilePane tilePane = new TilePane();
+        tilePane.setHgap(15);
+        tilePane.setVgap(15);
+        tilePane.setPadding(new Insets(5));
+        tilePane.setPrefColumns(8);
+
+        for (MenuItem item : items) {
+            tilePane.getChildren().add(createMenuItemCard(item));
+        }
+
+        VBox container = new VBox(tilePane);
+        container.getStyleClass().add("menu-container");
+        return container;
+    }
+
+    private VBox createMenuItemCard(MenuItem item) {
+        ImageView imageView = new ImageView();
+
+        try {
+            String imagePath = item.getImagePath();
+            if (imagePath != null && !imagePath.trim().isEmpty()) {
+                Image image = new Image(imagePath, true);
+                imageView.setImage(image);
+                imageView.setFitWidth(120);
+                imageView.setFitHeight(100);
+                imageView.setPreserveRatio(true);
+                imageView.setSmooth(true);
+            } else {
+                Image fallback = new Image("images/default-food.png");
+                imageView.setImage(fallback);
+            }
+        } catch (Exception e) {
+            System.out.println("⚠️ Failed to load image for: " + item.getName());
+            Image fallback = new Image("images/default-food.png");
+            imageView.setImage(fallback);
+        }
+
+        Label nameLabel = new Label(item.getName());
+        nameLabel.getStyleClass().add("item-name");
+
+        Label priceLabel = new Label(String.format("ETB %.2f", item.getPrice()));
+        priceLabel.getStyleClass().add("item-price");
+
+        Button addButton = new Button("Add to Order");
+        addButton.getStyleClass().add("add-button");
+        addButton.setOnAction(e -> addToOrder(item));
+
+        VBox card = new VBox(5, imageView, nameLabel, priceLabel, addButton);
+        card.setAlignment(Pos.CENTER);
+        card.getStyleClass().add("menu-item-card");
+        card.setPrefHeight(180);
+
+        return card;
+    }
+
+    // --- 4. Right Order Summary ---
+    private VBox createOrderSummary() {
+        Label header = new Label("                 Your Order List");
+        header.setFont(Font.font("Arial", FontWeight.BOLD, 18));
+        header.getStyleClass().add("order-header");
+
+        orderTable = new TableView<>(currentOrder);
+        orderTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        orderTable.getStyleClass().add("order-table");
+
+        TableColumn<OrderItem, String> nameCol = new TableColumn<>("Item");
+        nameCol.setCellValueFactory(cellData -> cellData.getValue().nameProperty());
+
+        TableColumn<OrderItem, Integer> qtyCol = new TableColumn<>("Qty");
+        qtyCol.setCellValueFactory(cellData -> cellData.getValue().quantityProperty().asObject());
+        qtyCol.setPrefWidth(50);
+
+        TableColumn<OrderItem, Double> subtotalCol = new TableColumn<>("Subtotal");
+        subtotalCol.setCellValueFactory(cellData -> cellData.getValue().subtotalProperty().asObject());
+        subtotalCol.setCellFactory(tc -> new TableCell<OrderItem, Double>() {
+            @Override
+            protected void updateItem(Double price, boolean empty) {
+                super.updateItem(price, empty);
+                if (empty || price == null) {
+                    setText(null);
+                } else {
+                    setText(String.format("ETB %.2f", price));
+                }
+            }
+        });
+
+        orderTable.getColumns().addAll(nameCol, qtyCol, subtotalCol);
+
+        VBox summaryBox = new VBox(10, header, orderTable);
+        summaryBox.setPrefWidth(350);
+        summaryBox.setPadding(new Insets(10));
+        summaryBox.getStyleClass().add("order-summary-box");
+
+        return summaryBox;
+    }
+
+    // --- 5. Bottom Control Bar ---
+    private VBox createControlBar() { // <-- FIXED: Changed from HBox to VBox
+        totalLabel = new Label("Total: ETB 0.00");
+        totalLabel.setFont(Font.font("Arial", FontWeight.BOLD, 24));
+        totalLabel.getStyleClass().add("total-label");
+
+        Button placeOrderButton = new Button("Pay to Order");
+        placeOrderButton.getStyleClass().add("action-button");
+        placeOrderButton.setOnAction(e -> placeOrder());
+        placeOrderButton.setDisable(true);
+
+        Button clearButton = new Button("Reset/Clear Order");
+        clearButton.getStyleClass().add("clear-button");
+        clearButton.setOnAction(e -> clearOrder());
+
+        // --- NEW: Select Place Button ---
+        Button selectPlaceButton = new Button("Select Place");
+        selectPlaceButton.getStyleClass().add("place-button");
+        selectPlaceButton.setOnAction(e -> selectPlace());
+        selectPlaceButton.setPrefWidth(150);
+
+        // Create and store the placeLabel
+        placeLabel = new Label("Place: " + (selectedPlace.isEmpty() ? "Not set" : selectedPlace));
+        placeLabel.setFont(Font.font("Arial", 12));
+        placeLabel.setStyle("-fx-text-fill: #555;");
+
+        // Enable/disable Place Order button based on cart status
+        currentOrder.addListener((javafx.collections.ListChangeListener.Change<? extends OrderItem> c) -> {
+            placeOrderButton.setDisable(currentOrder.isEmpty());
+        });
+
+        HBox buttonRow = new HBox(15, totalLabel, selectPlaceButton, placeOrderButton, clearButton);
+        buttonRow.setAlignment(Pos.CENTER_RIGHT);
+        buttonRow.setPadding(new Insets(10, 0, 0, 0));
+
+        VBox bottomContainer = new VBox(5, buttonRow, placeLabel); // This is a VBox
+        bottomContainer.setAlignment(Pos.CENTER_RIGHT);
+        bottomContainer.setPadding(new Insets(10, 0, 0, 0));
+
+        return bottomContainer; // Returning a VBox
+    }
+
+    // --- Core Application Logic ---
+
+    private void addToOrder(MenuItem item) {
+        Optional<OrderItem> existingItem = currentOrder.stream()
+                .filter(orderItem -> orderItem.getItem().equals(item))
+                .findFirst();
+
+        if (existingItem.isPresent()) {
+            existingItem.get().incrementQuantity();
+        } else {
+            currentOrder.add(new OrderItem(item));
+        }
+
+        orderTable.refresh();
+    }
+
+    private void recalculateTotal() {
+        double total = currentOrder.stream()
+                .mapToDouble(OrderItem::getSubtotal)
+                .sum();
+
+        totalLabel.setText(String.format("Total: ETB %.2f", total));
+    }
+
+    private void filterMenu(String searchText) {
+        String filter = searchText.toLowerCase();
+        List<MenuItem> filteredItems = new ArrayList<>();
+
+        if (filter.isEmpty()) {
+            filteredItems.addAll(masterMenu);
+        } else {
+            for (MenuItem item : masterMenu) {
+                if (item.getName().toLowerCase().contains(filter)) {
+                    filteredItems.add(item);
+                }
+            }
+        }
+
+        VBox parent = (VBox) menuDisplay.getChildren().get(0).getParent();
+        TilePane newTilePane = (TilePane) createMenuDisplay(FXCollections.observableArrayList(filteredItems)).getChildren().get(0);
+        parent.getChildren().set(0, newTilePane);
+    }
+
+    private void clearOrder() {
+        currentOrder.clear();
+        recalculateTotal();
+        orderTable.refresh();
+
+        // Reset place when order is cleared
+        selectedPlace = "";
+        updatePlaceLabel();
+
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Order Cleared");
+        alert.setHeaderText(null);
+        alert.setContentText("Your current order has been reset.");
+        alert.showAndWait();
+    }
+
+    // Updated Place Order Handler with Payment Integration and Place Check
+    private void placeOrder() {
+        if (currentOrder.isEmpty()) {
+            showErrorAlert("Cannot place empty order!");
+            return;
+        }
+
+        if (selectedPlace.isEmpty()) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Missing Place");
+            alert.setHeaderText("You haven't selected a place!");
+            alert.setContentText("Please click 'Select Place' to specify where your order should be delivered or served.");
+            alert.showAndWait();
+            return;
+        }
+
+        StringBuilder orderDetails = new StringBuilder("Order Items:\n");
+        double finalTotal = currentOrder.stream().mapToDouble(OrderItem::getSubtotal).sum();
+
+        for(OrderItem item : currentOrder) {
+            orderDetails.append(String.format(" - %s (x%d): ETB %.2f\n",
+                    item.getName(), item.getQuantity(), item.getSubtotal()));
+        }
+
+        orderDetails.append(String.format("\n\nFINAL TOTAL: ETB %.2f\n", finalTotal));
+        orderDetails.append(String.format("PLACE: %s\n", selectedPlace));
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Confirm Order");
+        alert.setHeaderText("Please confirm your order details:");
+
+        TextArea textArea = new TextArea(orderDetails.toString());
+        textArea.setEditable(false);
+        textArea.setWrapText(true);
+        textArea.setMaxWidth(Double.MAX_VALUE);
+        textArea.setMaxHeight(Double.MAX_VALUE);
+
+        VBox expContent = new VBox(textArea);
+        alert.getDialogPane().setExpandableContent(expContent);
+
+        Optional<ButtonType> result = alert.showAndWait();
+
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            showPaymentDialog(finalTotal);
+        }
+    }
+
+    // NEW: Select Place Method
+    private void selectPlace() {
+        Dialog<String> dialog = new Dialog<>();
+        dialog.setTitle("Select Delivery/Pickup Place");
+        dialog.setHeaderText("Where should we deliver or serve your order?");
+
+        // Define common place options
+        List<String> placeOptions = List.of(
+                "Room 01", "Room 02", "Room 03", "Room 04", "Room 05",
+                "Room 06", "Room 07", "Room 08", "Room 09", "Room 10",
+                "Delivery to Home", "Pickup at Counter"
+        );
+
+        ChoiceBox<String> placeChoice = new ChoiceBox<>(FXCollections.observableArrayList(placeOptions));
+        placeChoice.setValue(selectedPlace.isEmpty() ? "Roome 01" : selectedPlace);
+
+        // Add "Other" option with text input
+        CheckBox otherCheckBox = new CheckBox("Other (Please specify)");
+        TextField otherInput = new TextField();
+        otherInput.setPromptText("Enter custom place...");
+        otherInput.setDisable(true);
+        otherCheckBox.selectedProperty().addListener((obs, oldVal, newVal) -> {
+            otherInput.setDisable(!newVal);
+        });
+
+        VBox content = new VBox(10, placeChoice, otherCheckBox, otherInput);
+        content.setPadding(new Insets(10));
+
+        dialog.getDialogPane().setContent(content);
+
+        // Add OK and Cancel buttons
+        ButtonType okButton = new ButtonType("OK", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelButton = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(okButton, cancelButton);
+
+        // When OK is clicked
+        dialog.setResultConverter(dialogButton -> {
+            if (dialogButton == okButton) {
+                if (otherCheckBox.isSelected() && !otherInput.getText().trim().isEmpty()) {
+                    return otherInput.getText().trim();
+                } else {
+                    return placeChoice.getValue();
+                }
+            }
+            return null;
+        });
+
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(place -> {
+            selectedPlace = place;
+            updatePlaceLabel();
+        });
+    }
+
+    // NEW: Update Place Label
+    private void updatePlaceLabel() {
+        if (placeLabel != null) {
+            placeLabel.setText("Place: " + (selectedPlace.isEmpty() ? "Not set" : selectedPlace));
+        }
+    }
+
+    // Payment Method Selection Dialog
+    private void showPaymentDialog(double totalAmount) {
+        Dialog<String> dialog = new Dialog<>();
+        dialog.setTitle("Select Payment Method");
+        dialog.setHeaderText("Choose your payment method");
+
+        ButtonType telebirrBtn = new ButtonType("TeleBirr", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cbeBirrBtn = new ButtonType("CBE Birr", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cashBtn = new ButtonType("Cash", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelBtn = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        dialog.getDialogPane().getButtonTypes().addAll(telebirrBtn, cbeBirrBtn, cashBtn, cancelBtn);
+
+        VBox paymentOptions = new VBox(10);
+        paymentOptions.setPadding(new Insets(10));
+
+        Label totalLabel = new Label("Total Amount: ETB " + String.format("%.2f", totalAmount));
+        totalLabel.setFont(Font.font("Arial", FontWeight.BOLD, 16));
+
+        Label selectLabel = new Label("Select Payment Method:");
+        selectLabel.setFont(Font.font("Arial", FontWeight.BOLD, 14));
+
+        Button telebirrButton = new Button("Pay with TeleBirr");
+        telebirrButton.getStyleClass().add("payment-button");
+        telebirrButton.setOnAction(e -> {
+            dialog.setResult("telebirr");
+            dialog.close();
+        });
+
+        Button cbeBirrButton = new Button("Pay with CBE Birr");
+        cbeBirrButton.getStyleClass().add("payment-button");
+        cbeBirrButton.setOnAction(e -> {
+            dialog.setResult("cbe_birr");
+            dialog.close();
+        });
+
+        Button cashButton = new Button("Pay with Cash");
+        cashButton.getStyleClass().add("payment-button");
+        cashButton.setOnAction(e -> {
+            dialog.setResult("cash");
+            dialog.close();
+        });
+
+        paymentOptions.getChildren().addAll(totalLabel, selectLabel, telebirrButton, cbeBirrButton, cashButton);
+
+        dialog.getDialogPane().setContent(paymentOptions);
+
+        Optional<String> result = dialog.showAndWait();
+        result.ifPresent(paymentMethod -> {
+            if (!paymentMethod.equals("cash")) {
+                handleMobilePayment(paymentMethod, totalAmount);
+            } else {
+                completeOrder(totalAmount);
+            }
+        });
+    }
+
+    // Handle mobile payment (TeleBirr/CBE Birr)
+    private void handleMobilePayment(String paymentMethod, double amount) {
+        TextInputDialog phoneDialog = new TextInputDialog();
+        phoneDialog.setTitle("Enter Phone Number");
+        phoneDialog.setHeaderText("Enter your phone number for " + paymentMethod.toUpperCase());
+        phoneDialog.setContentText("Phone Number:");
+
+        Optional<String> phoneResult = phoneDialog.showAndWait();
+        phoneResult.ifPresent(phoneNumber -> {
+            if (phoneNumber != null && !phoneNumber.trim().isEmpty() && isValidPhoneNumber(phoneNumber)) {
+                processMobilePayment(paymentMethod, amount, phoneNumber);
+            } else {
+                showErrorAlert("Please enter a valid phone number!");
+            }
+        });
+    }
+
+    // Validate Ethiopian phone number format
+    private boolean isValidPhoneNumber(String phoneNumber) {
+        return phoneNumber.matches("^\\+?251[9][0-9]{8}$") ||
+                phoneNumber.matches("^09[0-9]{8}$");
+    }
+
+    // Process the actual payment
+    private void processMobilePayment(String paymentMethod, double amount, String phoneNumber) {
+        // Show loading dialog
+        ProgressIndicator progressIndicator = new ProgressIndicator();
+        progressIndicator.setPrefSize(50, 50);
+
+        VBox progressBox = new VBox(10, progressIndicator, new Label("Processing " + paymentMethod + " payment..."));
+        progressBox.setAlignment(Pos.CENTER);
+
+        Dialog<Void> progressDialog = new Dialog<>();
+        progressDialog.setTitle("Processing Payment");
+        progressDialog.setHeaderText("Please wait...");
+        progressDialog.getDialogPane().setContent(progressBox);
+        progressDialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
+
+        // Create a thread to simulate payment processing
+        Thread paymentThread = new Thread(() -> {
+            try {
+                // Simulate API call delay (3 seconds)
+                Thread.sleep(3000);
+
+                // In a real application, you would:
+                // 1. Call TeleBirr or CBE Birr API
+                // 2. Handle the response
+                // 3. Update UI based on success/failure
+
+                Platform.runLater(() -> {
+                    progressDialog.close();
+                    showPaymentResult(paymentMethod, amount, phoneNumber);
+                });
+
+            } catch (InterruptedException e) {
+                Platform.runLater(() -> {
+                    progressDialog.close();
+                    showErrorAlert("Payment processing was interrupted!");
+                });
+            }
+        });
+
+        paymentThread.start();
+        progressDialog.show();
+    }
+
+    // Show payment result
+    private void showPaymentResult(String paymentMethod, double amount, String phoneNumber) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Payment Initiated");
+        alert.setHeaderText("Payment Processing");
+
+        String message = String.format(
+                "Payment initiated successfully!\n\n" +
+                        "Method: %s\n" +
+                        "Amount: ETB %.2f\n" +
+                        "Phone: %s\n\n" +
+                        "Place: %s\n\n" +
+                        "Please complete the payment in your %s app.\n" +
+                        "You will receive a confirmation when the payment is complete.",
+                paymentMethod.toUpperCase(), amount, phoneNumber, selectedPlace, paymentMethod.toUpperCase()
+        );
+
+        alert.setContentText(message);
+        alert.showAndWait();
+
+        // Complete the order after payment initiation
+        completeOrder(amount);
+    }
+
+    // Complete the order
+    private void completeOrder(double totalAmount) {
+        Alert success = new Alert(Alert.AlertType.INFORMATION);
+        success.setTitle("Order Successful");
+        success.setHeaderText(null);
+        success.setContentText("Your order has been placed successfully! Total: ETB " + String.format("%.2f", totalAmount) +
+                "\nPlace: " + selectedPlace);
+        success.showAndWait();
+
+        // Reset the system after placing the order
+        clearOrder();
+    }
+
+    // Helper method for error alerts
+    private void showErrorAlert(String message) {
+        Alert error = new Alert(Alert.AlertType.ERROR);
+        error.setTitle("Error");
+        error.setHeaderText(null);
+        error.setContentText(message);
+        error.showAndWait();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}

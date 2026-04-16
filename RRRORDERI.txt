@@ -1,0 +1,60 @@
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleStringProperty;
+
+public class OrderItem {
+    private final MenuItem item;
+    private final SimpleIntegerProperty quantity;
+    private final SimpleDoubleProperty subtotal;
+
+    public OrderItem(MenuItem item) {
+        this.item = item;
+        this.quantity = new SimpleIntegerProperty(1);
+        this.subtotal = new SimpleDoubleProperty(item.getPrice());
+
+        // Listener to recalculate subtotal when quantity changes
+        this.quantity.addListener((obs, oldVal, newVal) ->
+                updateSubtotal()
+        );
+    }
+
+    // Helper method to update the subtotal
+    private void updateSubtotal() {
+        subtotal.set(item.getPrice() * quantity.get());
+    }
+
+    public MenuItem getItem() {
+        return item;
+    }
+
+    // Methods to manage quantity
+    public void incrementQuantity() {
+        quantity.set(quantity.get() + 1);
+    }
+
+    // Getters for TableView
+    public String getName() {
+        return item.getName();
+    }
+
+    public int getQuantity() {
+        return quantity.get();
+    }
+
+    public double getSubtotal() {
+        return subtotal.get();
+    }
+
+    // Property Getters for TableView binding
+    public SimpleStringProperty nameProperty() {
+        return item.nameProperty();
+    }
+
+    public SimpleIntegerProperty quantityProperty() {
+        return quantity;
+    }
+
+    public SimpleDoubleProperty subtotalProperty() {
+        return subtotal;
+    }
+}

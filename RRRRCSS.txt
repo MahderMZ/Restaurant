@@ -1,0 +1,177 @@
+/* --- Global Styles --- */
+.root {
+    -fx-background-color: #f8f8f8;
+    -fx-font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* --- Menu Item Card Styling --- */
+.menu-item-card {
+    -fx-background-color: white;
+    -fx-padding: 10px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.1), 10, 0, 0, 0);
+    -fx-min-width: 180px;
+    -fx-alignment: center;
+}
+
+.menu-item-card:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 15, 0, 0, 0);
+    -fx-cursor: hand;
+}
+
+.item-name {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #333333;
+}
+
+.item-price {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #D32F2F;
+}
+
+/* --- Button Styling --- */
+.add-button {
+    -fx-background-color: #4CAF50;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 8px 15px;
+    -fx-background-radius: 5px;
+}
+
+.add-button:hover {
+    -fx-background-color: #43A047;
+}
+
+.action-button {
+    -fx-background-color: #FF9800;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 20px;
+    -fx-background-radius: 5px;
+}
+
+.action-button:hover {
+    -fx-background-color: #FB8C00;
+}
+
+.action-button:disabled {
+    -fx-opacity: 0.5;
+}
+
+.clear-button {
+    -fx-background-color: #9E9E9E;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 20px;
+    -fx-background-radius: 5px;
+}
+
+.clear-button:hover {
+    -fx-background-color: #757575;
+}
+
+/* --- NEW: Place Button Styling --- */
+.place-button {
+    -fx-background-color: #2196F3; /* Blue */
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 8px 15px;
+    -fx-background-radius: 5px;
+}
+
+.place-button:hover {
+    -fx-background-color: #0b7dda;
+}
+
+.place-button:pressed {
+    -fx-background-color: #0a66c2;
+}
+
+/* --- Payment Button Styling --- */
+.payment-button {
+    -fx-background-color: #4CAF50;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 10px 20px;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-min-width: 200px;
+}
+
+.payment-button:hover {
+    -fx-background-color: #45a049;
+}
+
+.payment-button:pressed {
+    -fx-background-color: #3d8b40;
+}
+
+.telebirr-button {
+    -fx-background-color: linear-gradient(to bottom, #0066cc, #004d99);
+    -fx-text-fill: white;
+}
+
+.cbe-birr-button {
+    -fx-background-color: linear-gradient(to bottom, #d32f2f, #b71c1c);
+    -fx-text-fill: white;
+}
+
+/* --- Search Bar --- */
+.search-field {
+    -fx-pref-width: 300px;
+    -fx-padding: 8px;
+    -fx-border-color: #cccccc;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+}
+
+/* --- Order Summary (Right) --- */
+.order-summary-box {
+    -fx-background-color: #f8f9fa; /* Light gray */
+    -fx-border-color: #dee2e6;
+    -fx-border-width: 1px;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+    -fx-padding: 10px;
+}
+
+.order-summary-box .label {
+    -fx-text-fill: Black;
+}
+
+.order-header {
+    -fx-text-fill: #333333;
+    -fx-padding: 0 0 10px 0;
+}
+
+.order-table .column-header-background {
+    -fx-background-color: #4CAF50;
+}
+
+.order-table .column-header .label {
+    -fx-text-fill: Black;
+    -fx-font-weight: bold;
+}
+
+/* --- ✅ ADDED: Change only the border (pen) color of column headers --- */
+.order-table .column-header {
+    -fx-border-color: black;
+    -fx-border-width: 0 1px 0 0;
+}
+
+.order-table {
+    -fx-background-color: transparent;
+    -fx-border-color: #cccccc;
+}
+
+/* --- Total Label (Bottom) --- */
+.total-label {
+    -fx-text-fill: #D32F2F;
+}
